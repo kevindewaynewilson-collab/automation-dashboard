@@ -4,30 +4,39 @@ import "./index.css";
 const sampleProcesses = [
   {
     id: 1,
-    processName: "Invoice Follow-Up",
-    department: "Finance",
-    manualHoursPerWeek: 6,
-    automationStatus: "Researching",
+    processName: "Weekly access review report",
+    department: "IT",
+    manualHoursPerWeek: 8,
+    automationStatus: "Needs Automation",
     notes:
-      "Staff manually checks unpaid invoices every Friday, sends reminder emails, and updates a spreadsheet.",
+      "IT team manually reviews user access and prepares a weekly spreadsheet report.",
   },
   {
     id: 2,
-    processName: "New Customer Onboarding",
-    department: "Operations",
-    manualHoursPerWeek: 10,
-    automationStatus: "Not Started",
+    processName: "Invoice approval tracking",
+    department: "Finance",
+    manualHoursPerWeek: 12,
+    automationStatus: "In Progress",
     notes:
-      "Staff manually sends welcome emails, service instructions, invoice details, and follow-up reminders.",
+      "Finance team tracks invoice approvals manually through email and spreadsheets.",
+  },
+  {
+    id: 3,
+    processName: "New employee onboarding checklist",
+    department: "HR",
+    manualHoursPerWeek: 5,
+    automationStatus: "Manual",
+    notes:
+      "HR manually sends onboarding tasks, forms, and reminders to new employees.",
   },
 ];
 
 function App() {
-  const [items, setItems] = useState(() => {
-    const savedItems = localStorage.getItem("automationItems");
+  const [processes, setProcesses] = useState(() => {
+    const savedProcesses = localStorage.getItem("businessProcesses");
 
-    if (savedItems) {
-      return JSON.parse(savedItems);
+    if (savedProcesses) {
+      return JSON.parse(savedProcesses);
     }
 
     return sampleProcesses;
@@ -35,15 +44,20 @@ function App() {
 
   const [form, setForm] = useState({
     processName: "",
-    department: "Operations",
+    department: "IT",
     manualHoursPerWeek: "",
-    automationStatus: "Not Started",
+    automationStatus: "Manual",
     notes: "",
   });
 
+  const [searchTerm, setSearchTerm] = useState("");
+  const [departmentFilter, setDepartmentFilter] = useState("All");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [sortOption, setSortOption] = useState("Default");
+
   useEffect(() => {
-    localStorage.setItem("automationItems", JSON.stringify(items));
-  }, [items]);
+    localStorage.setItem("businessProcesses", JSON.stringify(processes));
+  }, [processes]);
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -62,7 +76,7 @@ function App() {
       return;
     }
 
-    const newItem = {
+    const newProcess = {
       id: Date.now(),
       processName: form.processName,
       department: form.department,
@@ -71,97 +85,202 @@ function App() {
       notes: form.notes,
     };
 
-    setItems([newItem, ...items]);
+    setProcesses([newProcess, ...processes]);
 
     setForm({
       processName: "",
-      department: "Operations",
+      department: "IT",
       manualHoursPerWeek: "",
-      automationStatus: "Not Started",
+      automationStatus: "Manual",
       notes: "",
     });
   }
 
   function updateStatus(id, newStatus) {
-    const updatedItems = items.map((item) => {
-      if (item.id === id) {
+    const updatedProcesses = processes.map((process) => {
+      if (process.id === id) {
         return {
-          ...item,
+          ...process,
           automationStatus: newStatus,
         };
       }
 
-      return item;
+      return process;
     });
 
-    setItems(updatedItems);
+    setProcesses(updatedProcesses);
   }
 
-  function deleteItem(id) {
-    const filteredItems = items.filter((item) => item.id !== id);
-    setItems(filteredItems);
+  function deleteProcess(id) {
+    const updatedProcesses = processes.filter((process) => process.id !== id);
+    setProcesses(updatedProcesses);
   }
 
   function resetDemoData() {
-    setItems(sampleProcesses);
+    setProcesses(sampleProcesses);
   }
 
-  const totalManualHours = items.reduce((sum, item) => {
-    return sum + Number(item.manualHoursPerWeek);
+  const totalProcesses = processes.length;
+
+  const totalManualHours = processes.reduce((total, process) => {
+    return total + Number(process.manualHoursPerWeek);
   }, 0);
 
   const estimatedHoursSaved = Math.round(totalManualHours * 0.6);
 
-  const automatedCount = items.filter(
-    (item) => item.automationStatus === "Automated"
+  const automatedProcesses = processes.filter(
+    (process) => process.automationStatus === "Automated"
   ).length;
 
+  const hourlyRate = 35;
+
+  const estimatedWeeklySavings = estimatedHoursSaved * hourlyRate;
+
+  const estimatedMonthlySavings = estimatedWeeklySavings * 4;
+
+  const filteredProcesses = processes
+    .filter((process) => {
+      const matchesSearch =
+        process.processName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        process.notes.toLowerCase().includes(searchTerm.toLowerCase());
+
+      const matchesDepartment =
+        departmentFilter === "All" || process.department === departmentFilter;
+
+      const matchesStatus =
+        statusFilter === "All" ||
+        process.automationStatus === statusFilter;
+
+      return matchesSearch && matchesDepartment && matchesStatus;
+    })
+    .sort((a, b) => {
+      if (sortOption === "Highest Hours") {
+        return Number(b.manualHoursPerWeek) - Number(a.manualHoursPerWeek);
+      }
+
+      if (sortOption === "Lowest Hours") {
+        return Number(a.manualHoursPerWeek) - Number(b.manualHoursPerWeek);
+      }
+
+      return 0;
+    });
+
   return (
-    <main className="min-h-screen bg-slate-950 text-white p-6">
+    <main className="min-h-screen bg-slate-100 text-slate-900 p-6">
       <div className="max-w-6xl mx-auto">
         <header className="mb-8">
-          <p className="text-blue-400 font-semibold mb-2">
-            Business Process Automation Tool
+          <p className="text-blue-600 font-semibold mb-2">
+            Business Workflow Tool
           </p>
 
           <h1 className="text-4xl font-bold mb-3">
             Business Automation Dashboard
           </h1>
 
-          <p className="text-slate-400 max-w-3xl">
-            Track repetitive business tasks, estimate manual time spent, and
-            identify opportunities to automate workflows.
+          <p className="text-slate-600 max-w-3xl">
+            Track manual business processes, identify automation opportunities,
+            estimate time savings, and organize workflow improvement projects.
           </p>
         </header>
 
-        <section className="grid md:grid-cols-4 gap-4 mb-8">
-          <div className="bg-slate-900 p-5 rounded-xl border border-slate-800">
-            <p className="text-slate-400 text-sm">Processes Tracked</p>
-            <h2 className="text-3xl font-bold mt-2">{items.length}</h2>
+        <section className="grid md:grid-cols-5 gap-4 mb-8">
+          <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <p className="text-slate-500 text-sm">Processes Tracked</p>
+            <h2 className="text-3xl font-bold mt-2">{totalProcesses}</h2>
           </div>
 
-          <div className="bg-slate-900 p-5 rounded-xl border border-slate-800">
-            <p className="text-slate-400 text-sm">Manual Hours / Week</p>
+          <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <p className="text-slate-500 text-sm">Manual Hours/Week</p>
             <h2 className="text-3xl font-bold mt-2">{totalManualHours}</h2>
           </div>
 
-          <div className="bg-slate-900 p-5 rounded-xl border border-slate-800">
-            <p className="text-slate-400 text-sm">Estimated Hours Saved</p>
+          <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <p className="text-slate-500 text-sm">Estimated Hours Saved</p>
             <h2 className="text-3xl font-bold mt-2">{estimatedHoursSaved}</h2>
           </div>
 
-          <div className="bg-slate-900 p-5 rounded-xl border border-slate-800">
-            <p className="text-slate-400 text-sm">Automated</p>
-            <h2 className="text-3xl font-bold mt-2">{automatedCount}</h2>
+          <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <p className="text-slate-500 text-sm">Automated</p>
+            <h2 className="text-3xl font-bold mt-2">{automatedProcesses}</h2>
+          </div>
+
+          <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <p className="text-slate-500 text-sm">Monthly Savings</p>
+            <h2 className="text-3xl font-bold mt-2">
+              ${estimatedMonthlySavings.toLocaleString()}
+            </h2>
+          </div>
+        </section>
+
+        <section className="bg-white p-5 rounded-xl shadow-sm border border-slate-200 mb-8">
+          <h2 className="text-xl font-bold mb-4">
+            Search, Filter & Sort Processes
+          </h2>
+
+          <div className="grid md:grid-cols-4 gap-4">
+            <label className="block">
+              <span className="text-sm font-semibold">Search</span>
+              <input
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full border border-slate-300 p-2 rounded mt-1 outline-none focus:border-blue-500"
+                placeholder="Search process or notes..."
+              />
+            </label>
+
+            <label className="block">
+              <span className="text-sm font-semibold">Department</span>
+              <select
+                value={departmentFilter}
+                onChange={(e) => setDepartmentFilter(e.target.value)}
+                className="w-full border border-slate-300 p-2 rounded mt-1 outline-none focus:border-blue-500"
+              >
+                <option>All</option>
+                <option>IT</option>
+                <option>HR</option>
+                <option>Finance</option>
+                <option>Operations</option>
+                <option>Sales</option>
+                <option>Customer Service</option>
+              </select>
+            </label>
+
+            <label className="block">
+              <span className="text-sm font-semibold">Status</span>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="w-full border border-slate-300 p-2 rounded mt-1 outline-none focus:border-blue-500"
+              >
+                <option>All</option>
+                <option>Manual</option>
+                <option>Needs Automation</option>
+                <option>In Progress</option>
+                <option>Automated</option>
+              </select>
+            </label>
+
+            <label className="block">
+              <span className="text-sm font-semibold">Sort</span>
+              <select
+                value={sortOption}
+                onChange={(e) => setSortOption(e.target.value)}
+                className="w-full border border-slate-300 p-2 rounded mt-1 outline-none focus:border-blue-500"
+              >
+                <option>Default</option>
+                <option>Highest Hours</option>
+                <option>Lowest Hours</option>
+              </select>
+            </label>
           </div>
         </section>
 
         <section className="grid lg:grid-cols-3 gap-6">
           <form
             onSubmit={handleSubmit}
-            className="bg-slate-900 p-6 rounded-xl border border-slate-800"
+            className="bg-white p-6 rounded-xl shadow-sm border border-slate-200"
           >
-            <h2 className="text-xl font-bold mb-4">Add Process</h2>
+            <h2 className="text-xl font-bold mb-4">Add Business Process</h2>
 
             <label className="block mb-3">
               <span className="text-sm font-semibold">Process Name</span>
@@ -169,8 +288,8 @@ function App() {
                 name="processName"
                 value={form.processName}
                 onChange={handleChange}
-                className="w-full border border-slate-700 bg-slate-950 p-2 rounded mt-1 outline-none focus:border-blue-500"
-                placeholder="Invoice follow-up"
+                className="w-full border border-slate-300 p-2 rounded mt-1 outline-none focus:border-blue-500"
+                placeholder="Weekly report creation"
               />
             </label>
 
@@ -180,13 +299,13 @@ function App() {
                 name="department"
                 value={form.department}
                 onChange={handleChange}
-                className="w-full border border-slate-700 bg-slate-950 p-2 rounded mt-1 outline-none focus:border-blue-500"
+                className="w-full border border-slate-300 p-2 rounded mt-1 outline-none focus:border-blue-500"
               >
+                <option>IT</option>
+                <option>HR</option>
+                <option>Finance</option>
                 <option>Operations</option>
                 <option>Sales</option>
-                <option>Finance</option>
-                <option>HR</option>
-                <option>IT</option>
                 <option>Customer Service</option>
               </select>
             </label>
@@ -196,12 +315,12 @@ function App() {
                 Manual Hours Per Week
               </span>
               <input
-                name="manualHoursPerWeek"
                 type="number"
+                name="manualHoursPerWeek"
                 value={form.manualHoursPerWeek}
                 onChange={handleChange}
-                className="w-full border border-slate-700 bg-slate-950 p-2 rounded mt-1 outline-none focus:border-blue-500"
-                placeholder="6"
+                className="w-full border border-slate-300 p-2 rounded mt-1 outline-none focus:border-blue-500"
+                placeholder="8"
               />
             </label>
 
@@ -211,10 +330,10 @@ function App() {
                 name="automationStatus"
                 value={form.automationStatus}
                 onChange={handleChange}
-                className="w-full border border-slate-700 bg-slate-950 p-2 rounded mt-1 outline-none focus:border-blue-500"
+                className="w-full border border-slate-300 p-2 rounded mt-1 outline-none focus:border-blue-500"
               >
-                <option>Not Started</option>
-                <option>Researching</option>
+                <option>Manual</option>
+                <option>Needs Automation</option>
                 <option>In Progress</option>
                 <option>Automated</option>
               </select>
@@ -226,68 +345,86 @@ function App() {
                 name="notes"
                 value={form.notes}
                 onChange={handleChange}
-                className="w-full border border-slate-700 bg-slate-950 p-2 rounded mt-1 outline-none focus:border-blue-500"
+                className="w-full border border-slate-300 p-2 rounded mt-1 outline-none focus:border-blue-500"
                 rows="4"
-                placeholder="Describe the repetitive task..."
+                placeholder="Describe the manual process..."
               />
             </label>
 
             <button className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg w-full font-semibold">
-              Add Automation Opportunity
+              Add Process
             </button>
 
             <button
               type="button"
               onClick={resetDemoData}
-              className="mt-3 border border-slate-700 hover:border-blue-500 text-white px-4 py-2 rounded-lg w-full font-semibold"
+              className="mt-3 border border-slate-300 hover:border-blue-500 text-slate-900 px-4 py-2 rounded-lg w-full font-semibold"
             >
               Reset Demo Data
             </button>
           </form>
 
           <div className="lg:col-span-2 space-y-4">
-            {items.length === 0 ? (
-              <div className="bg-slate-900 p-6 rounded-xl border border-slate-800 text-center text-slate-500">
-                No automation opportunities added yet. Add your first process
-                to begin tracking time savings.
+            {filteredProcesses.length === 0 ? (
+              <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 text-center text-slate-500">
+                No processes match your search or filters.
               </div>
             ) : (
-              items.map((item) => (
+              filteredProcesses.map((process) => (
                 <div
-                  key={item.id}
-                  className="bg-slate-900 p-5 rounded-xl border border-slate-800"
+                  key={process.id}
+                  className="bg-white p-5 rounded-xl shadow-sm border border-slate-200"
                 >
                   <div className="flex flex-col md:flex-row md:justify-between gap-4">
                     <div>
                       <h3 className="font-bold text-lg">
-                        {item.processName}
+                        {process.processName}
                       </h3>
 
-                      <p className="text-slate-400 mt-1">{item.notes}</p>
+                      <p className="text-slate-600 mt-1">{process.notes}</p>
 
                       <p className="text-sm text-slate-500 mt-2">
-                        {item.department} | {item.manualHoursPerWeek} manual
-                        hours/week
+                        Department: {process.department}
+                      </p>
+
+                      <p className="text-sm text-slate-500">
+                        Manual Hours/Week: {process.manualHoursPerWeek}
+                      </p>
+
+                      <p className="text-sm text-slate-500">
+                        Priority Score:{" "}
+                        {Number(process.manualHoursPerWeek) >= 10
+                          ? "High"
+                          : Number(process.manualHoursPerWeek) >= 5
+                          ? "Medium"
+                          : "Low"}
+                      </p>
+
+                      <p className="text-sm text-slate-500">
+                        Estimated Weekly Savings: $
+                        {Math.round(
+                          Number(process.manualHoursPerWeek) * 0.6 * hourlyRate
+                        ).toLocaleString()}
                       </p>
                     </div>
 
-                    <span className="text-sm font-semibold bg-slate-800 px-3 py-1 rounded-full h-fit">
-                      {item.automationStatus}
+                    <span className="text-sm font-semibold bg-slate-100 px-3 py-1 rounded-full h-fit">
+                      {process.automationStatus}
                     </span>
                   </div>
 
                   <div className="flex flex-wrap gap-2 mt-4">
                     {[
-                      "Not Started",
-                      "Researching",
+                      "Manual",
+                      "Needs Automation",
                       "In Progress",
                       "Automated",
                     ].map((status) => (
                       <button
                         type="button"
                         key={status}
-                        onClick={() => updateStatus(item.id, status)}
-                        className="border border-slate-700 hover:border-blue-500 px-3 py-1 rounded text-sm"
+                        onClick={() => updateStatus(process.id, status)}
+                        className="border border-slate-300 hover:border-blue-500 px-3 py-1 rounded text-sm"
                       >
                         {status}
                       </button>
@@ -295,7 +432,7 @@ function App() {
 
                     <button
                       type="button"
-                      onClick={() => deleteItem(item.id)}
+                      onClick={() => deleteProcess(process.id)}
                       className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm"
                     >
                       Delete
